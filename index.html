@@ -25,7 +25,7 @@ a.btn{margin-left:auto;background:#1877f2;color:#fff;text-decoration:none;paddin
 <div id="count"></div>
 <div class="bar">
 <select id="fday"><option value="">Tất cả ngày</option></select>
-<select id="ftier"><option value="">Tất cả tầng</option><option>P1</option><option>P2</option><option>P3</option><option>Loại</option></select>
+
 <select id="fstate"><option value="">Đã + chưa check</option><option value="todo">Chưa check</option><option value="done">Đã check</option></select>
 <input id="q" placeholder="Tìm không dấu: nhu cầu, group, khu vực..." size="30">
 </div></header>
@@ -44,8 +44,7 @@ function save(){localStorage.setItem(keyFor(PROVINCES[cur]),JSON.stringify([...c
 function renderTabs(){
  document.getElementById('tabs').innerHTML=PROVINCES.map((p,i)=>{
   const c=loadChecked(p);const done=p.rows.filter(r=>c.has(id(r))).length;
-  const p1=p.rows.filter(r=>r.tang==='P1').length;
-  return `<button class="tab ${i===cur?'active':''}" onclick="switchTab(${i})"><b>${esc(p.name)}${p.incomplete?' ⚠':''}</b><span>${p.rows.length} tín hiệu · P1 ${p1} · chưa check ${p.rows.length-done}</span></button>`;
+  return `<button class="tab ${i===cur?'active':''}" onclick="switchTab(${i})"><b>${esc(p.name)}${p.incomplete?' ⚠':''}</b><span>${p.rows.length} người tìm việc · chưa check ${p.rows.length-done}</span></button>`;
  }).join('');
 }
 function switchTab(i){cur=i;checked=loadChecked(PROVINCES[cur]);
@@ -57,18 +56,18 @@ function render(){
  renderTabs();
  const p=PROVINCES[cur],DATA=p.rows;
  document.getElementById('warn').innerHTML=p.incomplete?`<div class="warn">⚠ ${esc(p.name)}: data CHƯA ĐỦ — quét dở do Facebook security check, chờ gỡ check rồi quét bù. Số dòng hiện tại chưa phản ánh đủ người tìm việc tỉnh này.</div>`:'';
- const day=fday.value,tier=ftier.value,st=fstate.value,q=norm(document.getElementById('q').value);
- const rows=DATA.map((r,i)=>[r,i]).filter(([r])=>(!day||(r.ngay||'').startsWith(day))&&(!tier||r.tang===tier)&&(!st||(st==='done')===checked.has(id(r)))&&(!q||norm([r.ten,r.nhu_cau,r.group,r.khu_vuc,r.ghi_chu,r.ngay].join(' ')).includes(q)));
+ const day=fday.value,st=fstate.value,q=norm(document.getElementById('q').value);
+ const rows=DATA.map((r,i)=>[r,i]).filter(([r])=>(!day||(r.ngay||'').startsWith(day))&&(!st||(st==='done')===checked.has(id(r)))&&(!q||norm([r.ten,r.nhu_cau,r.group,r.khu_vuc,r.ghi_chu,r.ngay].join(' ')).includes(q)));
  const done=DATA.filter(r=>checked.has(id(r))).length;
- const p1=DATA.filter(r=>r.tang==='P1').length;
- count.textContent=`${p.name} (${p.note}): ${DATA.length} tín hiệu · P1 ${p1} · Còn ${DATA.length-done} chưa check · Đã check ${done} · Đang hiện ${rows.length}`;
+ count.textContent=`${p.name} (${p.note}): ${DATA.length} người tìm việc · Còn ${DATA.length-done} chưa check · Đã check ${done} · Đang hiện ${rows.length}`;
  list.innerHTML=rows.map(([r,i])=>`<div class="card ${checked.has(id(r))?'done':''}">
  <input class="tick" type="checkbox" ${checked.has(id(r))?'checked':''} onchange="toggle(${i},this.checked)" title="Đã check">
- <div><span class="tag ${r.tang==='Loại'?'Loai':esc(r.tang)}">${esc(r.tang)}</span> <span class="meta">${esc(r.ngay)} · ${r.loai==='tu_dang'||r.loai==='bai_tu_dang'?'Bài tự đăng':'Bình luận'}${r.ten&&r.ten!=='không rõ'?' · '+esc(r.ten):''}</span>
+ <div><span class="meta">${esc(r.ngay)} · ${r.loai==='tu_dang'||r.loai==='bai_tu_dang'?'Bài tự đăng':'Bình luận'}${r.ten&&r.ten!=='không rõ'?' · '+esc(r.ten):''}</span>
  <div class="need">${esc(r.nhu_cau)}</div><div class="meta">${esc(r.group)} · ${esc(r.khu_vuc)}</div><div class="meta">${esc(r.ghi_chu)}</div></div>
- <a class="btn" target="_blank" rel="noopener" href="${esc(id(r))}">Mở Facebook</a></div>`).join('')||'<p>Không có dòng nào khớp lọc.</p>';
+ <a class="btn" target="_blank" rel="noopener" href="${esc(id(r))}" onclick="openTick(${i})">Mở Facebook</a></div>`).join('')||'<p>Không có dòng nào khớp lọc.</p>';
 }
+function openTick(i){checked.add(id(PROVINCES[cur].rows[i]));save();setTimeout(render,300)}
 function toggle(i,v){const k=id(PROVINCES[cur].rows[i]);v?checked.add(k):checked.delete(k);save();render()}
-['fday','ftier','fstate','q'].forEach(i=>document.getElementById(i).addEventListener('input',render));
+['fday','fstate','q'].forEach(i=>document.getElementById(i).addEventListener('input',render));
 switchTab(0);
 </script></body></html>
